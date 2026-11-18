@@ -13,26 +13,28 @@
 
     <div class="hero">
 
+        <div class="logo-head logo-head-xl" role="img" aria-label="NWT"></div>
+
         <span class="hero-label">L'INTELLIGENCE ARTIFICIELLE AUTREMENT</span>
 
         <h1>
-            Découvrez une nouvelle façon
-            <span>de communiquer avec l'IA.</span>
+            Une seule interface
+            <span>pour dialoguer avec l'IA.</span>
         </h1>
 
         <p>
-            Bienvenue sur NWT, votre espace intelligent
-            pour échanger, découvrir et créer.
+            Discutez avec Mistral et Gemini, retrouvez vos conversations
+            et choisissez le modèle de votre choix.
         </p>
 
         <div class="hero-buttons">
-            <a th:href="@{/login}" class="primary-button">
-                Commencer gratuitement
-            </a>
-
-            <a href="#about" class="secondary-button">
-                Découvrir NWT
-            </a>
+            <th:block th:if="${session.username == null}">
+                <a th:href="@{/inscription}" class="primary-button">Créer un compte</a>
+                <a th:href="@{/login}" class="secondary-button">Connexion</a>
+            </th:block>
+            <th:block th:if="${session.username != null}">
+                <a th:href="@{/}" class="primary-button">Ouvrir mes discussions</a>
+            </th:block>
         </div>
 
     </div>
@@ -57,6 +59,15 @@
             <p>Accédez facilement à vos conversations.</p>
         </div>
 
+    </div>
+
+    <div class="providers">
+        <h2>Les modèles disponibles</h2>
+        <p>Comparez les réponses de Mistral et de Gemini sans quitter la conversation.</p>
+        <div class="providers-logos">
+            <div class="provider-card"><img th:src="@{/img/Mistral.png}" alt="Mistral"><span>Mistral</span></div>
+            <div class="provider-card"><img th:src="@{/img/Gemini.png}" alt="Gemini"><span>Gemini</span></div>
+        </div>
     </div>
 
 </section>

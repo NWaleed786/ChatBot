@@ -7,4 +7,6 @@ interface UtilisateurDAO : JpaRepository<Utilisateur, Long> {
 
     fun findByEmail(email: String): Utilisateur?
 
+    fun findByNom(nom: String): Utilisateur?
+
 }

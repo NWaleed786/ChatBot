@@ -18,6 +18,15 @@ class Message(
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var typeMessage: TypeMessage
+    var typeMessage: TypeMessage,
+
+    @ManyToOne
+    @JoinColumn(name = "conversation_id")
+    var conversation: Conversation? = null,
+
+    // Modèle IA ayant produit ce message (null pour les messages de l'utilisateur)
+    @ManyToOne
+    @JoinColumn(name = "modele_ia_id")
+    var modeleIA: ModeleIA? = null
 
 )

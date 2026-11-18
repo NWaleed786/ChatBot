@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title>Assistant IA</title>
+</head>
+
+<body>
+
+<main class="chat-page flex-grow-1 d-flex flex-column">
+
+    <!-- Zone des messages -->
+    <section class="chat-messages flex-grow-1 overflow-auto p-4">
+
+        <!-- Aucune conversation sélectionnée -->
+        <div th:if="${conversation == null}"
+             id="chatWelcome"
+             class="text-center mt-5">
+            <h2>Comment puis-je vous aider ?</h2>
+            <p class="text-muted">
+                Choisissez un modèle IA et posez votre question.
+            </p>
+        </div>
+
+        <!-- Historique des messages -->
+        <div th:each="message : ${messages}"
+             class="msg"
+             th:with="ia=${message.typeMessage.name() == 'IA'},
+                      modeleMessage=${message.modeleIA ?: conversation?.modeleIA}"
+             th:classappend="${ia} ? 'msg-ia' : 'msg-user'">
+            <img th:if="${ia and modeleMessage != null}"
+                 class="msg-avatar"
+                 th:src="@{${modeleMessage.cheminLogo}}"
+                 alt="">
+            <div class="msg-body">
+                <small class="msg-author"
+                       th:if="${ia and modeleMessage != null}"
+                       th:text="${modeleMessage.nom}"></small>
+                <div class="message message-content"
+                     th:text="${message.contenu}">
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Zone de saisie -->
+    <div class="chat-input border-top p-3">
+
+        <form id="formChat"
+              th:action="${conversation == null} ? @{/conversations} : @{/conversations/{id}/messages(id=${conversation.id})}"
+              method="post">
+
+            <div class="chat-bar">
+
+                <!-- Choix du modèle IA (modifiable à chaque message) -->
+                <div class="model-picker"
+                     th:with="actuel=${conversation != null ? conversation.modeleIA : null}"
+                     th:attr="data-restore=${actuel == null}">
+
+                    <input type="hidden" name="idModele"
+                           th:value="${actuel != null} ? ${actuel.id} : ${modeles[0]?.id}">
+
+                    <button type="button" class="model-trigger"
+                            aria-haspopup="listbox" aria-expanded="false">
+                        <img class="model-trigger-logo" alt=""
+                             th:src="@{${actuel != null} ? ${actuel.cheminLogo} : ${modeles[0]?.cheminLogo}}">
+                        <span class="model-trigger-text">
+                            <small>Modèle IA</small>
+                            <span class="model-trigger-name"
+                                  th:text="${actuel != null} ? ${actuel.nom} : ${modeles[0]?.nom}">Modèle</span>
+                        </span>
+                        <span class="model-chevron" aria-hidden="true">▴</span>
+                    </button>
+
+                    <div class="model-menu" role="listbox" hidden>
+                        <button type="button" role="option" class="model-option"
+                                th:each="modele : ${modeles}"
+                                th:attr="data-id=${modele.id},data-nom=${modele.nom},data-logo=@{${modele.cheminLogo}}"
+                                th:classappend="${(actuel != null ? actuel.id : modeles[0]?.id) == modele.id} ? 'selected' : ''">
+                            <img th:src="@{${modele.cheminLogo}}" alt="">
+                            <span class="model-option-text">
+                                <strong th:text="${modele.nom}">modèle</strong>
+                                <small th:text="${modele.fournisseurIA.nom + ' · ' + modele.description}">fournisseur</small>
+                            </span>
+                            <span class="model-check" aria-hidden="true">✓</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Prompt -->
+                <textarea name="prompt"
+                          class="form-control"
+                          rows="1"
+                          th:placeholder="${conversation == null} ? 'Posez votre question...' : 'Écrivez votre message...'"
+                          required></textarea>
+
+                <!-- Envoi -->
+                <button class="btn btn-primary"
+                        type="submit">
+                    Envoyer
+                </button>
+
+            </div>
+        </form>
+
+    </div>
+
+</main>
+
+</body>
+</html>

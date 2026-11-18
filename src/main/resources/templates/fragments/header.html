@@ -2,13 +2,57 @@
         xmlns:th="http://www.thymeleaf.org">
 
     <a th:href="@{/}" class="brand">
-        <img th:src="@{/img/logo.png}" alt="Logo NWT">
+        <span class="logo-head logo-head-sm" role="img" aria-label="Logo NWT"></span>
         <span>NWT</span>
     </a>
 
     <nav class="main-nav">
         <a th:href="@{/}">Accueil</a>
-        <a th:href="@{/login}" class="nav-button">Connexion</a>
+
+        <th:block th:if="${session.username == null}">
+            <a th:href="@{/login}">Connexion</a>
+            <a th:href="@{/inscription}" class="nav-button">Inscription</a>
+        </th:block>
+
+        <th:block th:if="${session.username != null}">
+            <a th:if="${session.role == 'ADMIN'}" th:href="@{/admin}">Administration</a>
+            <span class="user-chip">
+                <span class="user-avatar" th:text="${#strings.toUpperCase(#strings.substring(session.username, 0, 1))}">U</span>
+                <span th:text="${session.username}">utilisateur</span>
+            </span>
+            <form th:action="@{/logout}" method="post" class="logout-form">
+                <button type="submit" class="logout-button">Déconnexion</button>
+            </form>
+        </th:block>
     </nav>
+
+    <!-- Historique des conversations (affiché sur la page de chat) -->
+    <aside class="chat-sidebar" th:if="${conversations != null}">
+
+        <!-- Nouvelle conversation -->
+        <a th:href="@{/}" class="btn btn-outline-light w-100 mb-4">
+            + Nouvelle conversation
+        </a>
+
+        <h6 class="text-secondary">Historique</h6>
+
+        <div class="list-group">
+            <div th:each="c : ${conversations}"
+                 class="list-group-item history-item"
+                 th:classappend="${conversation != null and conversation.id == c.id} ? 'active' : ''">
+                <a th:href="@{/conversations/{id}(id=${c.id})}"
+                   th:text="${c.titre}"
+                   class="history-link"></a>
+                <form th:action="@{/conversations/{id}/supprimer(id=${c.id})}"
+                      method="post"
+                      class="history-delete-form">
+                    <input type="hidden" name="courante" th:if="${conversation != null}" th:value="${conversation.id}">
+                    <button type="submit" class="history-delete" title="Supprimer cette conversation"
+                            aria-label="Supprimer cette conversation">🗑</button>
+                </form>
+            </div>
+        </div>
+
+    </aside>
 
 </header>

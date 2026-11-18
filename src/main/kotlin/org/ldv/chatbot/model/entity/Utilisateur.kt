@@ -11,7 +11,7 @@ class Utilisateur(
     @Column(nullable = false)
     var id: Long? = null,
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     var nom: String,
 
     @Column(nullable = false, unique = true)

@@ -16,6 +16,17 @@ class Conversation(
 
     var dateCreation: LocalDateTime = LocalDateTime.now(),
 
-    var dateModification: LocalDateTime = LocalDateTime.now()
+    var dateDerniereModification: LocalDateTime = LocalDateTime.now(),
+
+    @ManyToOne
+    @JoinColumn(name = "modele_ia_id")
+    var modeleIA: ModeleIA? = null,
+
+    @ManyToOne
+    @JoinColumn(name = "utilisateur_id")
+    var utilisateur: Utilisateur? = null,
+
+    @OneToMany(mappedBy = "conversation", cascade = [CascadeType.REMOVE])
+    var messages: MutableList<Message> = mutableListOf()
 
 )
