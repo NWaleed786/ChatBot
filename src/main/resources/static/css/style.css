@@ -628,6 +628,7 @@ body {
 .logout-form { display: inline; }
 .logout-button { background: none; border: 1px solid #7655ff; color: #c4c4d1; padding: 8px 16px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; }
 .logout-button:hover { background: #7655ff; color: white; }
+.login-success { background: rgba(80, 200, 120, .12); border: 1px solid #50c878; color: #a8e6bd; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-size: 13px; }
 .login-error { background: rgba(255, 107, 107, .12); border: 1px solid #ff6b6b; color: #ffb3b3; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-size: 13px; }
 
 
@@ -737,3 +738,26 @@ body {
 .history-item:hover .history-delete, .history-item.active .history-delete, .history-delete:focus { opacity: 1; }
 .history-delete:hover { color: #ff6b6b; }
 @media (hover: none) { .history-delete { opacity: .7; } }
+
+/* Avatar 3D vocal (bas à droite) */
+.tts-avatar {
+    position: fixed;
+    right: 1rem;
+    bottom: 6rem;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    pointer-events: none;
+}
+.tts-avatar > * { pointer-events: auto; }
+#avatar3d {
+    width: 260px;
+    height: 290px;
+    cursor: pointer;
+    background: transparent;
+}
+@media (max-width: 768px) {
+    #avatar3d { width: 150px; height: 168px; }
+}

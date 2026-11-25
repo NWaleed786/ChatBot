@@ -119,6 +119,7 @@ async function envoyer(formulaire) {
         if (!nouvelle) throw new Error("Page inattendue");
 
         page.innerHTML = nouvelle.innerHTML;
+        page.dataset.lectureAuto = nouvelle.dataset.lectureAuto || "false";
         const historique = doc.querySelector(".chat-sidebar");
         if (historique) document.querySelector(".chat-sidebar").innerHTML = historique.innerHTML;
         if (new URL(reponse.url).pathname !== window.location.pathname) {
@@ -128,6 +129,7 @@ async function envoyer(formulaire) {
         initialiserModele();
         rendreMarkdown(page);
         defiler();
+        if (window.NWTChat) window.NWTChat.maj();   // avatar : bouton + lecture de la réponse
 
         // Aucune réponse de l'IA enregistrée : on l'indique sans perdre la question
         const dernier = page.querySelector(".chat-messages .msg:last-child");

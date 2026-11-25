@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"
       xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{base :: layout(~{::title}, ~{::section})}">
 
 <head>
@@ -28,11 +29,11 @@
         </p>
 
         <div class="hero-buttons">
-            <th:block th:if="${session.username == null}">
+            <th:block sec:authorize="!isAuthenticated()">
                 <a th:href="@{/inscription}" class="primary-button">Créer un compte</a>
                 <a th:href="@{/login}" class="secondary-button">Connexion</a>
             </th:block>
-            <th:block th:if="${session.username != null}">
+            <th:block sec:authorize="isAuthenticated()">
                 <a th:href="@{/}" class="primary-button">Ouvrir mes discussions</a>
             </th:block>
         </div>

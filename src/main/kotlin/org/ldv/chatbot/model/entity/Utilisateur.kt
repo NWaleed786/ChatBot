@@ -1,29 +1,28 @@
 package org.ldv.chatbot.model.entity
 
 import jakarta.persistence.*
-import java.time.LocalDateTime
 
 @Entity
 class Utilisateur(
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(nullable = false)
     var id: Long? = null,
 
     @Column(nullable = false, unique = true)
+    var email: String = "",
+
+    var prenom: String,
     var nom: String,
 
-    @Column(nullable = false, unique = true)
-    var email: String,
+    @Column(nullable = false, length = 510)
+    var motDePasse: String = "",
 
     @Column(nullable = false)
-    var motDePasse: String,
+    var actif: Boolean = true,
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "role_id")
     var role: Role,
-
-    var dateCreation: LocalDateTime = LocalDateTime.now()
-
+    // TODO : association avec Conversation (plus tard)
 )

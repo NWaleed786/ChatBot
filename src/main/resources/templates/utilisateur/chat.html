@@ -9,7 +9,8 @@
 
 <body>
 
-<main class="chat-page flex-grow-1 d-flex flex-column">
+<main class="chat-page flex-grow-1 d-flex flex-column"
+      th:attr="data-lecture-auto=${lectureAuto == true}">
 
     <!-- Zone des messages -->
     <section class="chat-messages flex-grow-1 overflow-auto p-4">
@@ -39,6 +40,7 @@
                        th:if="${ia and modeleMessage != null}"
                        th:text="${modeleMessage.nom}"></small>
                 <div class="message message-content"
+                     th:classappend="${ia} ? 'message-assistant' : ''"
                      th:text="${message.contenu}">
                 </div>
             </div>

@@ -1,6 +1,5 @@
 package org.ldv.chatbot.controller
 
-import jakarta.servlet.http.HttpSession
 import org.ldv.chatbot.model.dao.ConversationDAO
 import org.ldv.chatbot.model.dao.MessageDAO
 import org.ldv.chatbot.model.dao.ModeleIADAO
@@ -10,6 +9,7 @@ import org.ldv.chatbot.model.entity.Message
 import org.ldv.chatbot.model.entity.TypeMessage
 import org.ldv.chatbot.service.IAServiceFactory
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.time.LocalDateTime
 
 @Controller
@@ -28,15 +29,15 @@ class ChatController(
     private val utilisateurDAO: UtilisateurDAO
 ) {
 
-    // Identifiant de l'utilisateur connecté (le filtre garantit sa présence sur /conversations)
-    private fun idUtilisateur(session: HttpSession): Long =
-        session.getAttribute("utilisateurId") as Long
+    // Identifiant de l'utilisateur connecté (Spring Security garantit sa présence sur /conversations)
+    private fun idUtilisateur(authentication: Authentication): Long =
+        utilisateurDAO.findByEmailIgnoreCase(authentication.name)!!.id!!
 
     // Conversation appartenant à l'utilisateur connecté, sinon 404
-    private fun conversationDe(id: Long, session: HttpSession): Conversation {
+    private fun conversationDe(id: Long, authentication: Authentication): Conversation {
         val conversation = conversationDAO.findById(id)
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
-        if (conversation.utilisateur?.id != idUtilisateur(session)) {
+        if (conversation.utilisateur?.id != idUtilisateur(authentication)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
         return conversation
@@ -44,8 +45,8 @@ class ChatController(
 
     // Page d'accueil : présentation pour un visiteur, chat pour un utilisateur connecté
     @GetMapping("/")
-    fun accueil(session: HttpSession, model: Model): String {
-        if (session.getAttribute("utilisateurId") == null) return "home"
+    fun accueil(authentication: Authentication?, model: Model): String {
+        if (authentication == null) return "home"
 
         // Retire la conversation courante
         model.addAttribute("conversation", null)
@@ -53,7 +54,7 @@ class ChatController(
         model.addAttribute("messages", emptyList<Message>())
         model.addAttribute(
             "conversations",
-            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(session))
+            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(authentication))
         )
         return "utilisateur/chat"
     }
@@ -63,7 +64,8 @@ class ChatController(
     fun creerConversation(
         @RequestParam prompt: String,
         @RequestParam idModele: Long,
-        session: HttpSession
+        authentication: Authentication,
+        redirectAttributes: RedirectAttributes
     ): String {
         // Récupération du modèle sélectionné
         val modele = modeleIADAO.findById(idModele)
@@ -79,7 +81,7 @@ class ChatController(
             titre = prompt.take(50),
             dateCreation = LocalDateTime.now(),
             modeleIA = modele,
-            utilisateur = utilisateurDAO.getReferenceById(idUtilisateur(session))
+            utilisateur = utilisateurDAO.getReferenceById(idUtilisateur(authentication))
         )
 
         val conversationEnregistree =
@@ -110,6 +112,9 @@ class ChatController(
             )
             messageDAO.save(messageAssistant)
 
+            // Demande de lecture automatique de la réponse
+            redirectAttributes.addFlashAttribute("lectureAuto", true)
+
         } catch (e: Exception) {
             println("Erreur lors de l’appel au modèle ${modele.nom} : ${e.message}")
         }
@@ -125,14 +130,14 @@ class ChatController(
     @GetMapping("/conversations/{id}")
     fun afficherConversation(
         @PathVariable id: Long,
-        session: HttpSession,
+        authentication: Authentication,
         model: Model
     ): String {
-        val conversation = conversationDe(id, session)
+        val conversation = conversationDe(id, authentication)
 
         model.addAttribute(
             "conversations",
-            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(session))
+            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(authentication))
         )
         model.addAttribute("conversation", conversation)
         model.addAttribute("modeles", modeleIADAO.findAll())
@@ -149,9 +154,10 @@ class ChatController(
         @PathVariable id: Long,
         @RequestParam prompt: String,
         @RequestParam(required = false) idModele: Long?,
-        session: HttpSession
+        authentication: Authentication,
+        redirectAttributes: RedirectAttributes
     ): String {
-        val conversation = conversationDe(id, session)
+        val conversation = conversationDe(id, authentication)
 
         // Changement d'IA possible à chaque message
         if (idModele != null && idModele != conversation.modeleIA?.id) {
@@ -191,6 +197,9 @@ class ChatController(
             )
             messageDAO.save(messageAssistant)
 
+            // Demande de lecture automatique de la réponse
+            redirectAttributes.addFlashAttribute("lectureAuto", true)
+
         } catch (e: Exception) {
             println("Erreur lors de l'appel à ${conversation.modeleIA?.nom} : ${e.message}")
         }
@@ -206,9 +215,9 @@ class ChatController(
     fun supprimerConversation(
         @PathVariable id: Long,
         @RequestParam(required = false) courante: Long?,
-        session: HttpSession
+        authentication: Authentication
     ): String {
-        conversationDAO.delete(conversationDe(id, session))
+        conversationDAO.delete(conversationDe(id, authentication))
 
         // Si on supprime une autre conversation que celle affichée, on reste sur celle-ci
         return if (courante != null && courante != id) "redirect:/conversations/$courante" else "redirect:/"
