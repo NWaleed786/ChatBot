@@ -82,6 +82,7 @@ async function envoyer(formulaire) {
     const auteur = formulaire.querySelector(".model-trigger-name").textContent.trim();
     const logo = formulaire.querySelector(".model-trigger-logo").getAttribute("src");
 
+    if (window.NWTChat) window.NWTChat.arreter();
     envoiEnCours = true;
     const bouton = formulaire.querySelector("button[type=submit]");
     bouton.disabled = true;

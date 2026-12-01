@@ -7,9 +7,11 @@ import org.ldv.chatbot.model.dao.UtilisateurDAO
 import org.ldv.chatbot.model.entity.Conversation
 import org.ldv.chatbot.model.entity.Message
 import org.ldv.chatbot.model.entity.TypeMessage
+import org.ldv.chatbot.model.entity.Utilisateur
 import org.ldv.chatbot.service.IAServiceFactory
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
+import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -29,15 +31,20 @@ class ChatController(
     private val utilisateurDAO: UtilisateurDAO
 ) {
 
-    // Identifiant de l'utilisateur connecté (Spring Security garantit sa présence sur /conversations)
-    private fun idUtilisateur(authentication: Authentication): Long =
-        utilisateurDAO.findByEmailIgnoreCase(authentication.name)!!.id!!
+    // Entité de l'utilisateur connecté, retrouvée à partir de son adresse e-mail
+    fun getUtilisateurConnecte(authentication: Authentication): Utilisateur {
+        val email = authentication.name
+        val utilisateur = utilisateurDAO
+            .findByEmailIgnoreCase(email)
+            ?: throw UsernameNotFoundException("Utilisateur introuvable")
+        return utilisateur
+    }
 
     // Conversation appartenant à l'utilisateur connecté, sinon 404
     private fun conversationDe(id: Long, authentication: Authentication): Conversation {
         val conversation = conversationDAO.findById(id)
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
-        if (conversation.utilisateur?.id != idUtilisateur(authentication)) {
+        if (conversation.utilisateur.id != getUtilisateurConnecte(authentication).id) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
         return conversation
@@ -48,13 +55,17 @@ class ChatController(
     fun accueil(authentication: Authentication?, model: Model): String {
         if (authentication == null) return "home"
 
+        // Récupère l'utilisateur de la session et l'ajoute à la vue
+        val utilisateur = getUtilisateurConnecte(authentication)
+        model.addAttribute("utilisateur", utilisateur)
+
         // Retire la conversation courante
         model.addAttribute("conversation", null)
         model.addAttribute("modeles", modeleIADAO.findAll())
         model.addAttribute("messages", emptyList<Message>())
         model.addAttribute(
             "conversations",
-            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(authentication))
+            conversationDAO.findAllByUtilisateurOrderByDateDerniereModificationDesc(utilisateur)
         )
         return "utilisateur/chat"
     }
@@ -67,6 +78,9 @@ class ChatController(
         authentication: Authentication,
         redirectAttributes: RedirectAttributes
     ): String {
+        // Récupère l'utilisateur
+        val utilisateur = getUtilisateurConnecte(authentication)
+
         // Récupération du modèle sélectionné
         val modele = modeleIADAO.findById(idModele)
             .orElseThrow {
@@ -81,7 +95,7 @@ class ChatController(
             titre = prompt.take(50),
             dateCreation = LocalDateTime.now(),
             modeleIA = modele,
-            utilisateur = utilisateurDAO.getReferenceById(idUtilisateur(authentication))
+            utilisateur = utilisateur
         )
 
         val conversationEnregistree =
@@ -137,7 +151,9 @@ class ChatController(
 
         model.addAttribute(
             "conversations",
-            conversationDAO.findAllByUtilisateurIdOrderByDateDerniereModificationDesc(idUtilisateur(authentication))
+            conversationDAO.findAllByUtilisateurOrderByDateDerniereModificationDesc(
+                getUtilisateurConnecte(authentication)
+            )
         )
         model.addAttribute("conversation", conversation)
         model.addAttribute("modeles", modeleIADAO.findAll())

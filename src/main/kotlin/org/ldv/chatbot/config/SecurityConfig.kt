@@ -27,7 +27,6 @@ class SecurityConfig {
                 auth
                     .requestMatchers(
                         "/",
-                        "/inscription",
                         "/css/**",
                         "/js/**",
                         "/img/**",

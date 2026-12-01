@@ -14,7 +14,7 @@
 
     <div class="hero">
 
-        <div class="logo-head logo-head-xl" role="img" aria-label="NWT"></div>
+        <img th:src="@{/img/logo.png}" class="logo-complet logo-complet-xl" alt="Logo NWT">
 
         <span class="hero-label">L'INTELLIGENCE ARTIFICIELLE AUTREMENT</span>
 
@@ -30,8 +30,7 @@
 
         <div class="hero-buttons">
             <th:block sec:authorize="!isAuthenticated()">
-                <a th:href="@{/inscription}" class="primary-button">Créer un compte</a>
-                <a th:href="@{/login}" class="secondary-button">Connexion</a>
+                <a th:href="@{/login}" class="primary-button">Connexion</a>
             </th:block>
             <th:block sec:authorize="isAuthenticated()">
                 <a th:href="@{/}" class="primary-button">Ouvrir mes discussions</a>

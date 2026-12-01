@@ -1,9 +1,9 @@
-<aside th:fragment="sidebar"
+<aside th:fragment="sidebar(page)"
        class="admin-sidebar"
        xmlns:th="http://www.thymeleaf.org">
 
     <div class="sidebar-brand">
-        <img th:src="@{/img/logo.png}" alt="NWT">
+        <img th:src="@{/img/logo-tete.png}" alt="NWT">
         <div>
             <h2>NWT</h2>
             <span>ADMINISTRATION</span>
@@ -14,21 +14,21 @@
 
         <p class="sidebar-heading">MENU PRINCIPAL</p>
 
-        <a th:href="@{/admin}" class="sidebar-link">
+        <a th:href="@{/admin}" class="sidebar-link" th:classappend="${page == 'dashboard'} ? 'active'">
             ▦ Tableau de bord
         </a>
 
-        <a th:href="@{/admin/utilisateurs}" class="sidebar-link">
+        <a th:href="@{/admin/utilisateurs}" class="sidebar-link" th:classappend="${page == 'utilisateurs'} ? 'active'">
             ♙ Utilisateurs
         </a>
 
-        <a th:href="@{/admin/statistiques}" class="sidebar-link">
+        <a th:href="@{/admin/statistiques}" class="sidebar-link" th:classappend="${page == 'statistiques'} ? 'active'">
             ▥ Statistiques
         </a>
 
         <p class="sidebar-heading">CONFIGURATION</p>
 
-        <a th:href="@{/admin/parametres}" class="sidebar-link">
+        <a th:href="@{/admin/parametres}" class="sidebar-link" th:classappend="${page == 'parametres'} ? 'active'">
             ⚙ Paramètres
         </a>
 

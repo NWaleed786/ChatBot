@@ -11,7 +11,7 @@
 
 <section class="admin-layout">
 
-    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
 
     <main class="admin-content">
 
@@ -35,28 +35,50 @@
 
             <div class="stat-card">
                 <span>Utilisateurs</span>
-                <h3>125</h3>
+                <h3 th:text="${nbUtilisateurs}">0</h3>
                 <p>Comptes enregistrés</p>
             </div>
 
             <div class="stat-card">
                 <span>Conversations</span>
-                <h3>348</h3>
+                <h3 th:text="${nbConversations}">0</h3>
                 <p>Conversations créées</p>
             </div>
 
             <div class="stat-card">
-                <span>Modèles IA</span>
-                <h3>4</h3>
-                <p>Modèles disponibles</p>
+                <span>Messages</span>
+                <h3 th:text="${nbMessages}">0</h3>
+                <p>Questions et réponses</p>
             </div>
 
             <div class="stat-card">
-                <span>Disponibilité</span>
-                <h3>100 %</h3>
-                <p>Indicateur fictif</p>
+                <span>Modèles IA</span>
+                <h3 th:text="${nbModeles}">0</h3>
+                <p>Modèles disponibles</p>
             </div>
 
+        </div>
+
+        <div class="content-card">
+            <h2>Modèles d'IA disponibles</h2>
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                    <tr>
+                        <th>Modèle</th>
+                        <th>Fournisseur</th>
+                        <th>Description</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="modele : ${modeles}">
+                        <td th:text="${modele.nom}">modèle</td>
+                        <td th:text="${modele.fournisseurIA.nom}">fournisseur</td>
+                        <td th:text="${modele.description}">description</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
     </main>
@@ -65,3 +87,5 @@
 
 </body>
 </html>
+
+

@@ -11,7 +11,7 @@
 
 <section class="admin-layout">
 
-    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <div th:replace="~{fragments/sidebar :: sidebar('statistiques')}"></div>
 
     <main class="admin-content">
 
@@ -25,35 +25,42 @@
 
             <div class="stat-card">
                 <span>Utilisateurs</span>
-                <h3>125</h3>
+                <h3 th:text="${nbUtilisateurs}">0</h3>
+                <p>Comptes enregistrés</p>
             </div>
 
             <div class="stat-card">
                 <span>Conversations</span>
-                <h3>348</h3>
+                <h3 th:text="${nbConversations}">0</h3>
+                <p>Conversations créées</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Messages</span>
+                <h3 th:text="${nbMessages}">0</h3>
+                <p>Questions et réponses</p>
             </div>
 
             <div class="stat-card">
                 <span>Modèles IA</span>
-                <h3>4</h3>
+                <h3 th:text="${nbModeles}">0</h3>
+                <p>Modèles disponibles</p>
             </div>
 
         </div>
 
         <div class="content-card">
-            <h2>Activité de la plateforme</h2>
+            <h2>Réponses par modèle</h2>
 
-            <div class="chart-placeholder">
-                <div class="chart-bar" style="height: 35%"></div>
-                <div class="chart-bar" style="height: 60%"></div>
-                <div class="chart-bar" style="height: 45%"></div>
-                <div class="chart-bar" style="height: 85%"></div>
-                <div class="chart-bar" style="height: 70%"></div>
-                <div class="chart-bar" style="height: 95%"></div>
-                <div class="chart-bar" style="height: 55%"></div>
+            <div class="bar-chart">
+                <div class="bar-row" th:each="ligne : ${reponsesParModele}">
+                    <span th:text="${ligne.key}">modèle</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" th:style="|width: ${ligne.value * 100 / maximum}%|"></div>
+                    </div>
+                    <strong th:text="${ligne.value}">0</strong>
+                </div>
             </div>
-
-            <p class="table-note">Graphique fictif de démonstration.</p>
         </div>
 
     </main>

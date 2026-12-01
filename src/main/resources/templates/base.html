@@ -12,13 +12,15 @@
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
 
-    <link rel="icon" th:href="@{/img/logo.png}">
+    <link rel="icon" th:href="@{/img/logo-tete.png}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 
 <body>
 
-<header th:replace="~{fragments/header :: header}"></header>
+<th:block th:if="${pageConnexion != true}">
+    <header th:replace="~{fragments/header :: header}"></header>
+</th:block>
 
 <main th:replace="${content}"></main>
 

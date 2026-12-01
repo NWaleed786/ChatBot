@@ -1,4 +1,4 @@
-// Avatar 3D (three.js) : vraie tête en 3D, yeux lumineux, mâchoire animée par la voix
+// Avatar 3D (three.js) : bot à tête ronde qui suit la souris, cligne des yeux et parle avec la voix
 (function () {
     // L'avatar vit dans <body>, hors de .chat-page (dont le contenu est remplacé après chaque envoi)
     if (!document.querySelector(".chat-page") || typeof THREE === "undefined") return;
@@ -13,164 +13,139 @@
     const renderer = new THREE.WebGLRenderer({canvas: canvas, alpha: true, antialias: true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(canvas.width / 2, canvas.height / 2, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, canvas.width / canvas.height, 0.1, 50);
-    camera.position.set(0, -0.1, 8.6);
+    camera.position.set(0, 0, 9.6);
 
-    // Lumières : lueur violette sur les côtés, comme le logo
-    scene.add(new THREE.AmbientLight(0x2a2250, 1.2));
-    const l1 = new THREE.PointLight(0x7a5cff, 2.2, 20); l1.position.set(-3, 1, 3); scene.add(l1);
-    const l2 = new THREE.PointLight(0x5a8cff, 1.6, 20); l2.position.set(3, 0.5, 2); scene.add(l2);
-    const l3 = new THREE.PointLight(0xb9a8ff, 1.2, 20); l3.position.set(0, 3, 3); scene.add(l3);
+    // Lumières : lueur violette et bleue sur les côtés
+    scene.add(new THREE.HemisphereLight(0xcfc8ff, 0x140c30, 0.75));
+    [[0xffffff, 0.75, 3, 4, 5], [0x7655ff, 1.5, -5, 1, -1], [0x4fa8ff, 1.1, 5, -1, -2]].forEach(([couleur, force, x, y, z]) => {
+        const l = new THREE.DirectionalLight(couleur, force);
+        l.position.set(x, y, z);
+        scene.add(l);
+    });
 
-    const matPeau = new THREE.MeshStandardMaterial({color: 0x14102b, roughness: 0.35, metalness: 0.55});
-    const matBord = new THREE.MeshBasicMaterial({color: 0x8f78ff, transparent: true, opacity: 0.35, wireframe: true});
+    const matiere = (color, options) =>
+        new THREE.MeshStandardMaterial(Object.assign({color: color, roughness: 0.28, metalness: 0.35}, options));
+    const coque = matiere(0x2a2150);
+    const noir = matiere(0x05040c, {roughness: 0.08, metalness: 0.6});
+    const violet = matiere(0x8a6bff, {emissive: 0x3a1fa8});
 
+    // Pavé aux arêtes arrondies (socle)
+    function paveArrondi(w, h, d, r) {
+        const g = new THREE.BoxGeometry(w, h, d, 20, 12, 12);
+        const p = g.attributes.position, n = g.attributes.normal;
+        const v = new THREE.Vector3(), c = new THREE.Vector3();
+        for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i);
+            c.set(THREE.MathUtils.clamp(v.x, -w / 2 + r, w / 2 - r),
+                THREE.MathUtils.clamp(v.y, -h / 2 + r, h / 2 - r),
+                THREE.MathUtils.clamp(v.z, -d / 2 + r, d / 2 - r));
+            v.sub(c).normalize();
+            n.setXYZ(i, v.x, v.y, v.z);
+            v.multiplyScalar(r).add(c);
+            p.setXYZ(i, v.x, v.y, v.z);
+        }
+        return g;
+    }
+
+    // Tête : crâne, visière et casque
     const tete = new THREE.Group();
     scene.add(tete);
-
-    // Crâne
-    const cr = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 40), matPeau);
-    cr.scale.set(0.95, 1.1, 0.95);
-    tete.add(cr);
-    // Maillage lumineux léger (effet « hologramme »)
-    const grille = new THREE.Mesh(new THREE.SphereGeometry(1.015, 20, 16), matBord);
-    grille.scale.copy(cr.scale);
-    tete.add(grille);
-    // Menton / bas du visage
-    const menton = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24), matPeau);
-    menton.position.set(0, -0.78, 0.25);
-    menton.scale.set(0.95, 0.85, 0.85);
-    tete.add(menton);
-    // Oreilles
+    tete.add(new THREE.Mesh(new THREE.SphereGeometry(1.4, 64, 48), coque));
+    tete.add(new THREE.Mesh(new THREE.SphereGeometry(1.42, 64, 48, Math.PI / 2 - 1.08, 2.16, Math.PI / 2 - 0.82, 1.68), noir));
     [-1, 1].forEach((s) => {
-        const o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 16), matPeau);
-        o.scale.set(0.45, 1, 0.7);
-        o.position.set(s * 0.98, -0.05, 0);
-        tete.add(o);
+        const oreillette = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.24, 40), violet);
+        oreillette.rotation.z = Math.PI / 2;
+        oreillette.position.x = s * 1.42;
+        tete.add(oreillette);
+        const liseré = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 12, 40), new THREE.MeshBasicMaterial({color: 0xd8ceff}));
+        liseré.rotation.y = Math.PI / 2;
+        liseré.position.x = s * 1.55;
+        tete.add(liseré);
     });
-    // Nez
-    const nez = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.34, 16), matPeau);
-    nez.position.set(0, -0.28, 0.97);
-    nez.rotation.x = 0.25;
-    tete.add(nez);
-    // Cou
-    const cou = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.6, 24), matPeau);
-    cou.position.set(0, -1.45, 0);
-    scene.add(cou);
 
-    // Yeux lumineux
-    const matOeil = new THREE.MeshBasicMaterial({color: 0xcfc4ff});
-    function lueur() {
-        const c = document.createElement("canvas");
-        c.width = c.height = 64;
-        const g = c.getContext("2d");
-        const d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        d.addColorStop(0, "rgba(190,170,255,1)");
-        d.addColorStop(1, "rgba(120,90,255,0)");
-        g.fillStyle = d; g.fillRect(0, 0, 64, 64);
-        return new THREE.CanvasTexture(c);
+    // Visage dessiné en direct sur la visière : yeux, bouche « NWT » et barres de son
+    const toile = document.createElement("canvas");
+    toile.width = 512;
+    toile.height = 384;
+    const g = toile.getContext("2d");
+    const texture = new THREE.CanvasTexture(toile);
+    tete.add(new THREE.Mesh(
+        new THREE.SphereGeometry(1.436, 48, 32, Math.PI / 2 - 0.9, 1.8, Math.PI / 2 - 0.68, 1.4),
+        new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false})
+    ));
+
+    const LETTRES = [
+        [198, 34, [[0, 1], [0, 0], [1, 1], [1, 0]]],
+        [245, 54, [[0, 0], [0.25, 1], [0.5, 0.3], [0.75, 1], [1, 0]]],
+        [312, 34, [[0, 0], [1, 0], [0.5, 0], [0.5, 1]]]
+    ];
+
+    function dessinerVisage(regard, ouvertureYeux, voix, t) {
+        g.clearRect(0, 0, 512, 384);
+        g.shadowColor = "#a58cff";
+        g.shadowBlur = 28;
+        g.fillStyle = g.strokeStyle = "#fff";
+        [160, 352].forEach((x) => {
+            g.beginPath();
+            g.ellipse(x + regard.x * 14, 138 + regard.y * 10, 38, Math.max(4, 38 * ouvertureYeux), 0, 0, Math.PI * 2);
+            g.fill();
+        });
+        g.shadowBlur = 14;
+        g.lineWidth = 13;
+        g.lineCap = g.lineJoin = "round";
+        LETTRES.forEach(([x, largeur, points], i) => {
+            const saut = voix * Math.sin(t * 18 + i * 1.9) * 13;
+            const courbe = i === 1 ? 0 : -12;
+            const etirement = 1 + voix * 0.35 * Math.abs(Math.sin(t * 13 + i));
+            g.beginPath();
+            points.forEach(([a, b], k) => {
+                g[k ? "lineTo" : "moveTo"](x + a * largeur, 291 + courbe + saut + (b - 0.5) * 46 * etirement);
+            });
+            g.stroke();
+        });
+        if (voix > 0.02) {
+            for (let i = 0; i < 13; i++) {
+                const hauteur = 6 + Math.abs(Math.sin(t * 11 + i * 0.8)) * 26 * voix;
+                g.fillRect(142 + i * 18, 358 - hauteur / 2, 8, hauteur);
+            }
+        }
+        texture.needsUpdate = true;
     }
-    const texLueur = lueur();
-    const yeux = [-0.34, 0.34].map((x) => {
-        const g = new THREE.Group();
-        g.position.set(x, 0.12, 0.9);
-        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), matOeil));
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: texLueur, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-        }));
-        s.scale.set(0.55, 0.55, 1);
-        g.add(s);
-        tete.add(g);
-        return g;
-    });
 
-    // Bouche : ellipse sombre qui s'ouvre + zigzag lumineux (forme d'onde du son)
-    const bouche = new THREE.Group();
-    bouche.position.set(0, -0.62, 0.9);
-    const ouverture = new THREE.Mesh(
-        new THREE.CircleGeometry(0.22, 32),
-        new THREE.MeshBasicMaterial({color: 0x020108})
-    );
-    ouverture.scale.set(1, 0.08, 1);
-    bouche.add(ouverture);
-    const cB = document.createElement("canvas");
-    cB.width = 256; cB.height = 64;
-    const gB = cB.getContext("2d");
-    const texB = new THREE.CanvasTexture(cB);
-    const zig = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.6, 0.15),
-        new THREE.MeshBasicMaterial({map: texB, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending})
-    );
-    zig.position.z = 0.02;
-    bouche.add(zig);
-    tete.add(bouche);
-
-    // Anneau (cercle du logo) + lettres NWT
-    const anneau = new THREE.Mesh(
-        new THREE.TorusGeometry(1.85, 0.016, 12, 120),
-        new THREE.MeshBasicMaterial({color: 0x8a72ff})
-    );
-    anneau.position.set(0, -0.25, -0.6);
+    // Cou, socle et anneau en orbite
+    const cou = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.46, 0.5, 32), noir);
+    cou.position.y = -1.5;
+    scene.add(cou);
+    const socle = new THREE.Mesh(paveArrondi(2, 0.46, 1, 0.22), coque);
+    socle.position.y = -1.92;
+    scene.add(socle);
+    const anneau = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.018, 10, 160), new THREE.MeshBasicMaterial({color: 0x7655ff}));
+    anneau.position.y = -0.82;
+    const satellite = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({color: 0xffffff}));
+    satellite.position.x = 2.05;
+    anneau.add(satellite);
     scene.add(anneau);
-    const cT = document.createElement("canvas");
-    cT.width = 256; cT.height = 96;
-    const gT = cT.getContext("2d");
-    gT.font = "bold 72px sans-serif"; gT.textAlign = "center"; gT.textBaseline = "middle";
-    gT.fillStyle = "#b9b0e8"; gT.fillText("NWT", 128, 50);
-    const nwt = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.3, 0.49),
-        new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cT), transparent: true, depthWrite: false})
-    );
-    nwt.position.set(0, -1.62, 0.5);
-    scene.add(nwt);
-
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: texLueur, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    halo.position.z = -1;
-    scene.add(halo);
 
     // Niveau sonore : analyseur audio (Piper) ou niveau nul sinon
-    let analyseur = null, donnees = null, niveau = 0, simule = false;
+    let analyseur = null, donnees = null, niveau = 0;
 
-    function niveauActuel(t) {
-        if (analyseur) {
-            analyseur.getByteTimeDomainData(donnees);
-            let s = 0;
-            for (let i = 0; i < donnees.length; i++) s += Math.abs(donnees[i] - 128);
-            return Math.min(1, (s / donnees.length) / 30);
-        }
-        if (simule) return 0.35 + 0.35 * Math.abs(Math.sin(t * 11)) * (0.6 + 0.4 * Math.sin(t * 3.3));
-        return 0;
+    function niveauActuel() {
+        if (!analyseur) return 0;
+        analyseur.getByteTimeDomainData(donnees);
+        let somme = 0;
+        for (let i = 0; i < donnees.length; i++) somme += Math.abs(donnees[i] - 128);
+        return Math.min(1, (somme / donnees.length) / 30);
     }
 
-    function dessinerZigzag() {
-        gB.clearRect(0, 0, 256, 64);
-        gB.lineWidth = 4; gB.lineJoin = "round"; gB.lineCap = "round";
-        gB.strokeStyle = "rgb(190,170,255)"; gB.shadowColor = "rgb(130,100,255)"; gB.shadowBlur = 12;
-        gB.beginPath();
-        const n = 32;
-        for (let i = 0; i <= n; i++) {
-            const x = 6 + (244 * i) / n;
-            let y = 32;
-            if (analyseur) {
-                y += ((donnees[Math.floor((i / n) * (donnees.length - 1))] - 128) / 128) * 70;
-            } else if (niveau > 0.02) {
-                y += (i % 2 ? 1 : -1) * 22 * niveau;
-            }
-            y = Math.max(4, Math.min(60, y));
-            i ? gB.lineTo(x, y) : gB.moveTo(x, y);
-        }
-        gB.stroke();
-        texB.needsUpdate = true;
-    }
-
-    // Souris : la tête suit le curseur
-    const cible = {x: 0, y: 0};
+    // Souris : la tête suit le curseur ; après 3 s sans mouvement, elle regarde seule autour d'elle
+    const souris = {x: 0, y: 0, instant: -Infinity};
     window.addEventListener("mousemove", (e) => {
-        cible.x = (e.clientX / window.innerWidth) * 2 - 1;
-        cible.y = (e.clientY / window.innerHeight) * 2 - 1;
+        souris.x = e.clientX;
+        souris.y = e.clientY;
+        souris.instant = performance.now();
     });
     let survol = false;
     canvas.addEventListener("mouseenter", () => { survol = true; });
@@ -180,44 +155,40 @@
         if (b && !b.hidden && !b.disabled) b.click();
     });
 
+    const borne = (v) => Math.max(-1, Math.min(1, v));
     const horloge = new THREE.Clock();
+    let prochainClignement = 2;
+
     function boucle() {
         requestAnimationFrame(boucle);
         const t = horloge.getElapsedTime();
         const r = canvas.getBoundingClientRect();
-        const dx = (cible.x * window.innerWidth / 2 + window.innerWidth / 2 - (r.left + r.width / 2)) / window.innerWidth;
-        const dy = (cible.y * window.innerHeight / 2 + window.innerHeight / 2 - (r.top + r.height / 2)) / window.innerHeight;
-        const ry = Math.max(-0.7, Math.min(0.7, dx * 1.8));
-        const rx = Math.max(-0.45, Math.min(0.45, dy * 1.2));
+        const regard = performance.now() - souris.instant < 3000
+            ? {
+                x: borne((souris.x - (r.left + r.width / 2)) / window.innerWidth * 1.8),
+                y: borne((souris.y - (r.top + r.height / 2)) / window.innerHeight * 1.8)
+            }
+            : {x: Math.sin(t * 0.7) * 0.8, y: Math.sin(t * 1.1) * 0.25};
 
-        const cible_n = niveauActuel(t);
-        niveau += (cible_n - niveau) * 0.35;
+        niveau += (niveauActuel() - niveau) * 0.35;
 
-        // Tête : suit la souris, balance quand elle parle
-        tete.rotation.y += (ry + Math.sin(t * 0.8) * 0.06 + niveau * Math.sin(t * 5) * 0.08 - tete.rotation.y) * 0.1;
-        tete.rotation.x += (rx + Math.cos(t * 0.6) * 0.03 + niveau * 0.1 - tete.rotation.x) * 0.1;
-        tete.rotation.z = Math.sin(t * 0.7) * 0.03 + niveau * Math.sin(t * 4) * 0.03;
-        tete.position.y = Math.sin(t * 1.4) * 0.04;
+        // Tête : tourne vers le regard, hoche quand elle parle
+        tete.rotation.y += (regard.x * 0.75 - tete.rotation.y) * 0.07;
+        tete.rotation.x += (regard.y * 0.38 + niveau * Math.sin(t * 6) * 0.12 - tete.rotation.x) * 0.07;
+        tete.rotation.z += (-regard.x * 0.09 - tete.rotation.z) * 0.05;
+        tete.position.y = Math.sin(t * 1.6) * 0.045;
         const echelle = survol ? 1.05 : 1;
         tete.scale.setScalar(tete.scale.x + (echelle - tete.scale.x) * 0.1);
 
-        // Mâchoire : le menton descend et la bouche s'ouvre avec la voix
-        menton.position.y = -0.78 - niveau * 0.14;
-        ouverture.scale.y = 0.08 + niveau * 1.1;
-        bouche.position.y = -0.62 - niveau * 0.07;
-        dessinerZigzag();
+        // Clignement des yeux à intervalles irréguliers
+        let ouvertureYeux = 1;
+        if (t > prochainClignement) {
+            ouvertureYeux = Math.min(1, Math.abs(t - prochainClignement - 0.09) / 0.09);
+            if (t > prochainClignement + 0.18) prochainClignement = t + 2 + Math.random() * 3;
+        }
+        dessinerVisage(regard, ouvertureYeux, niveau, t);
 
-        // Yeux : clignement + lueur selon le son, suivent la souris
-        const clin = (t % 4) < 0.12 ? 0.1 : 1;
-        yeux.forEach((g) => {
-            g.scale.set(1 + niveau * 0.4, clin * (1 + niveau * 0.4), 1);
-            g.children[0].position.x = Math.max(-1, Math.min(1, dx * 4)) * 0.02;
-            g.children[0].position.y = -Math.max(-1, Math.min(1, dy * 4)) * 0.015;
-        });
-        l1.intensity = 2.2 + niveau * 2;
-        anneau.rotation.z = t * 0.15;
-        const h = 3.6 + niveau * 0.4 + Math.sin(t * 2) * 0.08;
-        halo.scale.set(h, h, 1);
+        anneau.rotation.set(1.46 + Math.sin(t * 0.5) * 0.05, 0.08, t * 0.6);
         renderer.render(scene, camera);
     }
     boucle();
@@ -238,7 +209,6 @@
                 audio.addEventListener("ended", () => { analyseur = null; });
                 audio.addEventListener("pause", () => { analyseur = null; });
             } catch (e) { analyseur = null; }
-        },
-        // Voix du navigateur (pas de signal audio accessible) : mouvement simulé
+        }
     };
 })();

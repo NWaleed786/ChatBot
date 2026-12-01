@@ -3,7 +3,7 @@
         xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
     <a th:href="@{/}" class="brand">
-        <span class="logo-head logo-head-sm" role="img" aria-label="Logo NWT"></span>
+        <img th:src="@{/img/logo-tete.png}" class="logo-tete" alt="Logo NWT">
         <span>NWT</span>
     </a>
 
@@ -12,7 +12,6 @@
 
         <th:block sec:authorize="!isAuthenticated()">
             <a th:href="@{/login}">Connexion</a>
-            <a th:href="@{/inscription}" class="nav-button">Inscription</a>
         </th:block>
 
         <th:block sec:authorize="isAuthenticated()">
