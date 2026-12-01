@@ -50,8 +50,8 @@ class DataInitializer(
                 Utilisateur(
                     nom = "Prane",
                     prenom = "Doli",
-                    email = "doli.prane@email.com",
-                    motDePasse = passwordEncoder.encode("user123")!!,
+                    email = "utilisateur@email.com",
+                    motDePasse = passwordEncoder.encode("utilisateur123")!!,
                     role = roleUser)
             )
         }
