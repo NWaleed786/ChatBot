@@ -1,0 +1,69 @@
+@startuml
+
+entity UTILISATEUR {
+  * id_utilisateur : INT <<PK>>
+  --
+  nom : VARCHAR
+  email : VARCHAR
+  mot_de_passe : VARCHAR
+  date_creation : DATETIME
+}
+
+entity ROLE {
+  * id_role : INT <<PK>>
+  --
+  nom : VARCHAR
+}
+
+entity UTILISATEUR_ROLE {
+  * id_utilisateur : INT <<FK>>
+  * id_role : INT <<FK>>
+}
+
+entity CONVERSATION {
+  * id_conversation : INT <<PK>>
+  --
+  titre : VARCHAR
+  date_creation : DATETIME
+  date_modification : DATETIME
+  id_utilisateur : INT <<FK>>
+  id_modele : INT <<FK>>
+}
+
+entity MESSAGE {
+  * id_message : INT <<PK>>
+  --
+  contenu : TEXT
+  date_creation : DATETIME
+  type : ENUM
+  id_conversation : INT <<FK>>
+}
+
+entity FOURNISSEUR_IA {
+  * id_fournisseur : INT <<PK>>
+  --
+  nom : VARCHAR
+  description : TEXT
+  logo : VARCHAR
+}
+
+entity MODELE_IA {
+  * id_modele : INT <<PK>>
+  --
+  nom : VARCHAR
+  identifiant_api : VARCHAR
+  url_api : VARCHAR
+  description : TEXT
+  logo : VARCHAR
+  id_fournisseur : INT <<FK>>
+}
+
+UTILISATEUR ||--o{ CONVERSATION
+CONVERSATION ||--|{ MESSAGE
+MODELE_IA ||--o{ CONVERSATION
+FOURNISSEUR_IA ||--o{ MODELE_IA
+
+UTILISATEUR ||--o{ UTILISATEUR_ROLE
+ROLE ||--o{ UTILISATEUR_ROLE
+
+@enduml

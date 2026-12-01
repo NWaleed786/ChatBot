@@ -1,0 +1,63 @@
+@startuml
+
+skinparam classAttributeIconSize 0
+
+class Utilisateur {
+  - id : int
+  - nom : String
+  - email : String
+  - motDePasse : String
+  - dateCreation : Date
+}
+
+class Role {
+  - id : int
+  - nom : String
+  - description : String
+}
+
+class Conversation {
+  - id : int
+  - titre : String
+  - dateCreation : Date
+  - dateModification : Date
+}
+
+class Message {
+  - id : int
+  - contenu : Text
+  - dateCreation : Date
+  - type : TypeMessage
+}
+
+enum TypeMessage {
+  SYSTEME
+  UTILISATEUR
+  ASSISTANT
+}
+
+class FournisseurIA {
+  - id : int
+  - nom : String
+  - description : String
+  - logo : String
+}
+
+class ModeleIA {
+  - id : int
+  - nom : String
+  - identifiantAPI : String
+  - urlAPI : String
+  - description : String
+  - logo : String
+}
+
+' Associations
+
+Utilisateur "0..*" -- "1..*" Role : possède
+Utilisateur "1" -- "0..*" Conversation : crée
+Conversation "1" *-- "1..*" Message : contient
+Conversation "0..*" --> "1" ModeleIA : utilise
+FournisseurIA "1" -- "0..*" ModeleIA : propose
+
+@enduml

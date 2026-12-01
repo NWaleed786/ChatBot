@@ -1,0 +1,77 @@
+@startuml
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+' Définition des acteurs
+actor "Visiteur" as Visiteur
+actor "Utilisateur" as Utilisateur
+actor "Administrateur" as Admin
+actor "Bot / IA externe" as Bot
+
+rectangle "NWT" {
+
+    ' Fonctionnalités du visiteur
+    usecase "Découvrir l'application" as UC1
+    usecase "Créer un compte" as UC2
+
+    ' Fonctionnalités de l'utilisateur
+    usecase "Se connecter" as UC3
+    usecase "Se déconnecter" as UC4
+    usecase "Envoyer une demande à l'IA" as UC5
+    usecase "Envoyer une image à l'IA" as UC6
+    usecase "Consulter son historique" as UC7
+    usecase "Gérer ses conversations" as UC8
+    usecase "Créer une conversation" as UC9
+    usecase "Renommer une conversation" as UC10
+    usecase "Supprimer une conversation" as UC11
+    usecase "Reprendre une conversation" as UC12
+    usecase "Gérer son profil" as UC13
+    usecase "Personnaliser les paramètres" as UC14
+
+    ' Fonctionnalités de l'administrateur
+    usecase "Gérer les utilisateurs" as UC15
+    usecase "Gérer les modèles d'IA" as UC16
+    usecase "Gérer les paramètres de l'application" as UC17
+
+    ' API externe
+    usecase "Envoyer une requête via API" as UC18
+    usecase "Récupérer une réponse via API" as UC19
+}
+
+' Relations du visiteur
+Visiteur --> UC1
+Visiteur --> UC2
+
+' Relations de l'utilisateur
+Utilisateur --> UC3
+Utilisateur --> UC4
+Utilisateur --> UC5
+Utilisateur --> UC6
+Utilisateur --> UC7
+Utilisateur --> UC8
+Utilisateur --> UC13
+Utilisateur --> UC14
+
+' Gestion des conversations
+UC8 ..> UC9 : <<include>>
+UC8 ..> UC10 : <<include>>
+UC8 ..> UC11 : <<include>>
+UC8 ..> UC12 : <<include>>
+
+' Relations de l'administrateur
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+
+' Relations du bot externe
+Bot --> UC18
+Bot --> UC19
+
+' Communication avec l'IA
+UC5 ..> UC18 : <<include>>
+UC18 ..> UC19 : <<include>>
+UC6 ..> UC18 : <<include>>
+
+@enduml
